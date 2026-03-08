@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#080808" />
+  <meta name="description" content="SOLUS — the voice companion that listens while you watch. Ask anything. Eyes on screen." />
+  <title>SOLUS — Curiosity has an address now.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Jost:wght@200;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --amber: #C8962A;
+      --amber-dim: rgba(200,150,42,0.45);
+      --amber-ghost: rgba(200,150,42,0.08);
+      --cream: #ede8df;
+      --muted: rgba(196,191,181,0.45);
+      --black: #080808;
+      --card: rgba(255,255,255,0.025);
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--black);
+      color: var(--cream);
+      font-family: 'Jost', sans-serif;
+      font-weight: 300;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { display: none; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp   { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeIn   { from{opacity:0} to{opacity:1} }
+    @keyframes glow     { 0%,100%{opacity:.5} 50%{opacity:1} }
+    @keyframes breathe  { 0%,100%{transform:scale(1);opacity:.6} 50%{transform:scale(1.04);opacity:1} }
+    @keyframes shimmer  { 0%{background-position:200% center} 100%{background-position:-200% center} }
+    @keyframes pulse    { 0%,100%{box-shadow:0 0 0 0 rgba(200,150,42,0.3)} 50%{box-shadow:0 0 0 12px rgba(200,150,42,0)} }
+    @keyframes thinking { 0%,80%,100%{transform:scale(.4);opacity:.2} 40%{transform:scale(1);opacity:1} }
+    @keyframes filmScroll { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+
+    .reveal { opacity:0; transform:translateY(32px); transition:opacity .9s ease, transform .9s ease; }
+    .reveal.visible { opacity:1; transform:translateY(0); }
+    .reveal-delay-1 { transition-delay:.12s; }
+    .reveal-delay-2 { transition-delay:.24s; }
+    .reveal-delay-3 { transition-delay:.36s; }
+    .reveal-delay-4 { transition-delay:.48s; }
+
+    /* ── LAYOUT ── */
+    section { position: relative; width: 100%; }
+    .inner { max-width: 520px; margin: 0 auto; padding: 0 28px; }
+
+    /* ── NOISE TEXTURE ── */
+    body::before {
+      content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      opacity:.4;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100svh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      padding: 80px 28px 60px;
+      background: radial-gradient(ellipse 80% 60% at 50% 30%, #16100a 0%, #080808 70%);
+    }
+    .hero-eyebrow {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 10px; letter-spacing: 8px; color: var(--amber-dim);
+      text-transform: uppercase; margin-bottom: 32px;
+      animation: fadeUp .8s .1s ease both;
+    }
+    .hero-logo {
+      font-family: 'Cormorant Garamond', serif; font-weight: 400;
+      font-size: clamp(72px, 22vw, 110px);
+      letter-spacing: 20px; color: var(--cream);
+      line-height: 1; margin-bottom: 10px;
+      animation: fadeUp .9s .25s ease both;
+    }
+    .hero-rule {
+      width: 36px; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--amber), transparent);
+      margin: 24px auto 28px;
+      animation: fadeIn 1s .5s ease both; opacity:0; animation-fill-mode:forwards;
+    }
+    .hero-headline {
+      font-family: 'Cormorant Garamond', serif; font-weight: 300; font-style: italic;
+      font-size: clamp(22px, 5.5vw, 30px);
+      color: var(--cream); line-height: 1.4; margin-bottom: 16px;
+      animation: fadeUp .9s .4s ease both;
+    }
+    .hero-sub {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 13px; color: var(--muted); letter-spacing: .5px;
+      margin-bottom: 48px; line-height: 1.7;
+      animation: fadeUp .9s .52s ease both;
+    }
+    .hero-cta { animation: fadeUp .9s .64s ease both; width: 100%; max-width: 320px; }
+    .email-wrap {
+      display: flex; flex-direction: column; gap: 10px;
+      width: 100%;
+    }
+    .email-input {
+      width: 100%; padding: 15px 18px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px; outline: none;
+      font-family: 'Jost', sans-serif; font-weight: 200; font-size: 14px;
+      color: var(--cream); letter-spacing: .3px;
+      transition: border-color .25s;
+    }
+    .email-input::placeholder { color: rgba(196,191,181,0.25); }
+    .email-input:focus { border-color: rgba(200,150,42,0.4); }
+    .cta-btn {
+      width: 100%; padding: 16px;
+      border: 1px solid rgba(200,150,42,0.55); background: transparent;
+      color: rgba(200,150,42,0.9);
+      font-family: 'Jost', sans-serif; font-weight: 300;
+      font-size: 11px; letter-spacing: 5px; text-transform: uppercase;
+      cursor: pointer; transition: background .25s, border-color .25s;
+      border-radius: 4px;
+    }
+    .cta-btn:hover { background: rgba(200,150,42,0.08); border-color: rgba(200,150,42,0.8); }
+    .cta-btn:active { background: rgba(200,150,42,0.15); }
+    .hero-note {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 10px; color: rgba(196,191,181,0.25);
+      letter-spacing: 1px; margin-top: 14px;
+      animation: fadeIn 1s .9s ease both; opacity:0; animation-fill-mode:forwards;
+    }
+
+    /* ── SCROLL INDICATOR ── */
+    .scroll-hint {
+      position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      animation: fadeIn 1.2s 1.4s ease both; opacity:0; animation-fill-mode:forwards;
+    }
+    .scroll-line { width: 1px; height: 36px; background: linear-gradient(to bottom, transparent, var(--amber-dim)); animation: breathe 2s ease-in-out infinite; }
+    .scroll-label { font-family:'Jost',sans-serif; font-weight:200; font-size:8px; letter-spacing:4px; color:var(--amber-dim); text-transform:uppercase; }
+
+    /* ── PROBLEM ── */
+    .problem {
+      padding: 100px 0 80px;
+      background: linear-gradient(to bottom, #080808, #0c0906 50%, #080808);
+    }
+    .problem-text {
+      font-family: 'Cormorant Garamond', serif; font-weight: 300;
+      font-size: clamp(20px, 5vw, 26px); line-height: 1.75;
+      color: rgba(237,232,223,0.75); text-align: center; letter-spacing: .2px;
+    }
+    .problem-text em { font-style: italic; color: var(--cream); }
+    .problem-break {
+      width: 24px; height: 1px;
+      background: var(--amber-dim);
+      margin: 36px auto;
+    }
+    .problem-punchline {
+      font-family: 'Cormorant Garamond', serif; font-weight: 400;
+      font-size: clamp(18px, 4.5vw, 22px);
+      color: var(--amber); text-align: center; letter-spacing: .3px;
+    }
+
+    /* ── REVEAL ── */
+    .reveal-section {
+      padding: 80px 0 80px;
+      text-align: center;
+    }
+    .reveal-eyebrow {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 9px; letter-spacing: 6px; color: var(--amber-dim);
+      text-transform: uppercase; margin-bottom: 28px;
+    }
+    .reveal-headline {
+      font-family: 'Cormorant Garamond', serif; font-weight: 400;
+      font-size: clamp(32px, 9vw, 52px);
+      color: var(--cream); line-height: 1.15; margin-bottom: 16px;
+    }
+    .reveal-sub {
+      font-family: 'Cormorant Garamond', serif; font-weight: 300; font-style: italic;
+      font-size: clamp(17px, 4vw, 21px);
+      color: rgba(237,232,223,0.6); line-height: 1.6; margin-bottom: 12px;
+    }
+    .reveal-pause {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 13px; color: var(--muted); letter-spacing: .3px;
+      line-height: 1.7; margin-top: 20px;
+      padding: 18px 24px;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 8px; background: var(--card);
+    }
+    .reveal-pause span { color: var(--amber-dim); }
+
+    /* ── FILM STRIP (screenshots) ── */
+    .filmstrip-section { padding: 60px 0; overflow: hidden; }
+    .filmstrip-label {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 9px; letter-spacing: 5px; color: var(--amber-dim);
+      text-transform: uppercase; text-align: center; margin-bottom: 32px;
+    }
+    .filmstrip {
+      display: flex; gap: 16px;
+      animation: filmScroll 24s linear infinite;
+      width: max-content;
+    }
+    .filmstrip:hover { animation-play-state: paused; }
+    .film-frame {
+      width: 190px; flex-shrink: 0;
+      border-radius: 16px; overflow: hidden;
+      border: 1px solid rgba(200,150,42,0.12);
+      background: #0e0b07;
+    }
+    .film-screen {
+      width: 100%; aspect-ratio: 9/16;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 20px 16px; text-align: center;
+      position: relative;
+    }
+    /* Splash mock */
+    .mock-splash { background: radial-gradient(ellipse at 50% 30%, #16100a, #080808); }
+    .mock-eyebrow { font-family:'Jost',sans-serif; font-weight:200; font-size:7px; letter-spacing:4px; color:var(--amber-dim); text-transform:uppercase; margin-bottom:14px; }
+    .mock-logo { font-family:'Cormorant Garamond',serif; font-weight:400; font-size:42px; letter-spacing:10px; color:var(--cream); margin-bottom:8px; }
+    .mock-tagline { font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:300; font-size:8px; color:var(--amber-dim); letter-spacing:2px; margin-bottom:12px; }
+    .mock-rule { width:20px; height:1px; background:var(--amber-dim); margin:0 auto 16px; }
+    .mock-btn { border:1px solid rgba(200,150,42,0.45); padding:7px 16px; font-family:'Jost',sans-serif; font-weight:200; font-size:7px; letter-spacing:3px; color:rgba(200,150,42,0.8); text-transform:uppercase; border-radius:2px; }
+    /* Context mock */
+    .mock-ctx { background: radial-gradient(ellipse at 50% 30%, #12100a, #080808); }
+    .mock-tuned { font-family:'Jost',sans-serif; font-weight:200; font-size:6px; letter-spacing:4px; color:var(--amber-dim); text-transform:uppercase; margin-bottom:10px; }
+    .mock-title { font-family:'Cormorant Garamond',serif; font-weight:400; font-size:16px; color:var(--cream); margin-bottom:12px; line-height:1.2; }
+    .mock-tags { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; margin-bottom:14px; }
+    .mock-tag { font-family:'Jost',sans-serif; font-weight:200; font-size:6px; letter-spacing:1px; color:var(--amber-dim); border:1px solid rgba(200,150,42,0.2); border-radius:10px; padding:3px 7px; }
+    .mock-confirm { border:1px solid rgba(200,150,42,0.4); padding:7px 14px; font-family:'Jost',sans-serif; font-weight:200; font-size:6.5px; letter-spacing:3px; color:rgba(200,150,42,0.85); text-transform:uppercase; border-radius:2px; }
+    /* Control mock */
+    .mock-ctrl { background: #080808; flex-direction:column; justify-content:space-between; padding:16px; }
+    .mock-status { display:flex; justify-content:space-between; width:100%; align-items:center; }
+    .mock-time { font-family:'Jost',sans-serif; font-weight:200; font-size:7px; color:rgba(196,191,181,0.3); }
+    .mock-dot { width:4px; height:4px; border-radius:50%; background:var(--amber); box-shadow:0 0 4px var(--amber); animation:glow 3s ease-in-out infinite; }
+    .mock-now { text-align:left; width:100%; }
+    .mock-now-label { font-family:'Jost',sans-serif; font-weight:200; font-size:5px; letter-spacing:3px; color:var(--amber-dim); text-transform:uppercase; margin-bottom:4px; }
+    .mock-now-title { font-family:'Cormorant Garamond',serif; font-weight:400; font-size:13px; color:var(--cream); line-height:1.2; margin-bottom:5px; }
+    .mock-now-tags { display:flex; flex-wrap:wrap; gap:3px; }
+    .mock-now-tag { font-family:'Jost',sans-serif; font-size:5px; color:var(--amber-dim); }
+    .mock-mic-area { display:flex; flex-direction:column; align-items:center; gap:6px; }
+    .mock-mic-phrase { font-family:'Cormorant Garamond',serif; font-style:italic; font-size:8px; color:rgba(196,191,181,0.25); }
+    .mock-mic-circle { width:52px; height:52px; border-radius:50%; background:radial-gradient(circle at 40% 35%, #1c1508, #080604); border:1px solid rgba(200,150,42,0.2); display:flex; align-items:center; justify-content:center; }
+    .mock-mic-hint { font-family:'Jost',sans-serif; font-weight:200; font-size:6px; letter-spacing:2px; color:rgba(196,191,181,0.18); text-transform:lowercase; }
+
+    /* ── HOW IT WORKS ── */
+    .how { padding: 90px 0; text-align: center; }
+    .how-eyebrow {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 9px; letter-spacing: 6px; color: var(--amber-dim);
+      text-transform: uppercase; margin-bottom: 48px;
+    }
+    .steps { display: flex; flex-direction: column; gap: 0; }
+    .step {
+      display: flex; align-items: flex-start; gap: 20px;
+      padding: 28px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+      text-align: left;
+    }
+    .step:last-child { border-bottom: none; }
+    .step-num {
+      font-family: 'Cormorant Garamond', serif; font-weight: 300;
+      font-size: 36px; color: rgba(200,150,42,0.15);
+      line-height: 1; flex-shrink: 0; width: 36px; padding-top: 2px;
+    }
+    .step-body {}
+    .step-title {
+      font-family: 'Cormorant Garamond', serif; font-weight: 400;
+      font-size: 22px; color: var(--cream); margin-bottom: 6px;
+    }
+    .step-desc {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 13px; color: var(--muted); line-height: 1.7; letter-spacing: .2px;
+    }
+
+    /* ── QA MOMENTS ── */
+    .moments { padding: 80px 0; }
+    .moments-eyebrow {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 9px; letter-spacing: 6px; color: var(--amber-dim);
+      text-transform: uppercase; text-align: center; margin-bottom: 40px;
+    }
+    .moment-card {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 12px; padding: 24px;
+      margin-bottom: 12px;
+      transition: border-color .3s;
+    }
+    .moment-card:hover { border-color: rgba(200,150,42,0.2); }
+    .moment-show {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 9px; letter-spacing: 3px; color: var(--amber-dim);
+      text-transform: uppercase; margin-bottom: 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .moment-show::before { content:''; display:block; width:16px; height:1px; background:var(--amber-dim); }
+    .moment-q {
+      font-family: 'Cormorant Garamond', serif; font-weight: 400; font-style: italic;
+      font-size: 18px; color: var(--cream); margin-bottom: 14px; line-height: 1.4;
+    }
+    .moment-a {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 13px; color: rgba(196,191,181,0.65); line-height: 1.75;
+      border-left: 1px solid rgba(200,150,42,0.2); padding-left: 14px;
+    }
+
+    /* ── INVITE ── */
+    .invite-section {
+      padding: 90px 0;
+      text-align: center;
+      background: linear-gradient(to bottom, #080808, #0c0906 50%, #080808);
+    }
+    .invite-card {
+      background: linear-gradient(135deg, #110e08, #0a0806);
+      border: 1px solid rgba(200,150,42,0.18);
+      border-radius: 16px; padding: 40px 28px;
+      position: relative; overflow: hidden;
+    }
+    .invite-card::before {
+      content:''; position:absolute; top:-40%; left:50%; transform:translateX(-50%);
+      width:200px; height:200px; border-radius:50%;
+      background: radial-gradient(circle, rgba(200,150,42,0.08) 0%, transparent 70%);
+      pointer-events:none;
+    }
+    .invite-glyph {
+      font-family: 'Cormorant Garamond', serif; font-weight: 300;
+      font-size: 11px; letter-spacing: 8px; color: var(--amber-dim);
+      text-transform: uppercase; margin-bottom: 20px;
+    }
+    .invite-headline {
+      font-family: 'Cormorant Garamond', serif; font-weight: 400; font-style: italic;
+      font-size: clamp(24px, 6vw, 32px); color: var(--cream);
+      line-height: 1.3; margin-bottom: 20px;
+    }
+    .invite-body {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 13px; color: var(--muted); line-height: 1.8;
+      margin-bottom: 24px;
+    }
+    .invite-reward {
+      display: inline-block;
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 10px; letter-spacing: 3px; color: rgba(200,150,42,0.8);
+      border: 1px solid rgba(200,150,42,0.25); border-radius: 20px;
+      padding: 8px 20px; text-transform: uppercase;
+    }
+
+    /* ── PRICING ── */
+    .pricing { padding: 90px 0; text-align: center; }
+    .pricing-eyebrow {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 9px; letter-spacing: 6px; color: var(--amber-dim);
+      text-transform: uppercase; margin-bottom: 48px;
+    }
+    .pricing-tiers { display: flex; flex-direction: column; gap: 12px; }
+    .tier {
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 10px; padding: 24px 22px;
+      text-align: left; position: relative;
+      background: var(--card);
+      transition: border-color .3s;
+    }
+    .tier.featured {
+      border-color: rgba(200,150,42,0.35);
+      background: linear-gradient(135deg, rgba(200,150,42,0.06), rgba(200,150,42,0.02));
+    }
+    .tier-badge {
+      position: absolute; top: -10px; right: 18px;
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 8px; letter-spacing: 3px; color: var(--black);
+      background: var(--amber); padding: 3px 10px; border-radius: 10px;
+      text-transform: uppercase;
+    }
+    .tier-name {
+      font-family: 'Jost', sans-serif; font-weight: 300;
+      font-size: 11px; letter-spacing: 4px; color: var(--muted);
+      text-transform: uppercase; margin-bottom: 8px;
+    }
+    .tier-price {
+      font-family: 'Cormorant Garamond', serif; font-weight: 400;
+      font-size: 34px; color: var(--cream); margin-bottom: 4px;
+    }
+    .tier-price span { font-size: 16px; color: var(--muted); font-weight:300; }
+    .tier-note {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 11px; color: var(--muted); margin-bottom: 14px;
+    }
+    .tier-features {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 12px; color: rgba(196,191,181,0.5);
+      line-height: 1.9; letter-spacing: .2px;
+    }
+    .pricing-footnote {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 11px; color: rgba(196,191,181,0.3);
+      margin-top: 24px; letter-spacing: .3px;
+    }
+
+    /* ── FINAL CTA ── */
+    .final-cta {
+      min-height: 80svh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 80px 28px;
+      background: radial-gradient(ellipse 80% 60% at 50% 60%, #16100a 0%, #080808 70%);
+    }
+    .final-eyebrow {
+      font-family: 'Jost', sans-serif; font-weight: 200;
+      font-size: 10px; letter-spacing: 8px; color: var(--amber-dim);
+      text-transform: uppercase; margin-bottom: 24px;
+    }
+    .final-logo {
+      font-family: 'Cormorant Garamond', serif; font-weight: 400;
+      font-size: clamp(56px, 18vw, 88px);
+      letter-spacing: 18px; color: var(--cream);
+      margin-bottom: 8px;
+    }
+    .final-tagline {
+      font-family: 'Cormorant Garamond', serif; font-weight: 300; font-style: italic;
+      font-size: 14px; color: var(--amber-dim); letter-spacing: 3px;
+      margin-bottom: 20px;
+    }
+    .final-rule {
+      width: 36px; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--amber), transparent);
+      margin: 0 auto 40px;
+    }
+    .final-headline {
+      font-family: 'Cormorant Garamond', serif; font-weight: 300; font-style: italic;
+      font-size: clamp(20px, 5vw, 26px); color: rgba(237,232,223,0.7);
+      margin-bottom: 40px; line-height: 1.5;
+    }
+    .final-cta-wrap { width: 100%; max-width: 320px; }
+
+    /* ── FOOTER ── */
+    footer {
+      padding: 32px 28px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-top: 1px solid rgba(255,255,255,0.04);
+    }
+    .footer-logo { font-family:'Cormorant Garamond',serif; font-weight:400; font-size:18px; letter-spacing:6px; color:rgba(237,232,223,0.3); }
+    .footer-note { font-family:'Jost',sans-serif; font-weight:200; font-size:10px; color:rgba(196,191,181,0.2); letter-spacing:1px; }
+
+    /* ── MIC ICON ── */
+    .mic-icon { opacity:.5; }
+  </style>
+</head>
+<body>
+
+  <!-- ── HERO ── -->
+  <section class="hero">
+    <div class="hero-eyebrow">WATCH COMPANION</div>
+    <div class="hero-logo">SOLUS</div>
+    <div class="hero-rule"></div>
+    <div class="hero-headline">"Curiosity has an address now."</div>
+    <div class="hero-sub">The voice companion that listens while you watch.<br>Ask anything. Eyes on screen. Never miss a moment.</div>
+    <div class="hero-cta">
+      <div class="email-wrap">
+        <input class="email-input" type="email" placeholder="your@email.com" />
+        <button class="cta-btn" onclick="handleJoin(this)">BEGIN WATCHING</button>
+      </div>
+      <div class="hero-note">Free to start · No credit card required</div>
+    </div>
+    <div class="scroll-hint">
+      <div class="scroll-line"></div>
+      <div class="scroll-label">scroll</div>
+    </div>
+  </section>
+
+  <!-- ── PROBLEM ── -->
+  <section class="problem">
+    <div class="inner">
+      <p class="problem-text reveal">
+        You're mid-scene. Something happens — <em>a name, a place, a moment that means something.</em> You pause. You grab your phone. You Google. By the time you're back, the scene is gone.
+      </p>
+      <div class="problem-break reveal reveal-delay-1"></div>
+      <p class="problem-punchline reveal reveal-delay-2">That pause costs you more than you think.</p>
+    </div>
+  </section>
+
+  <!-- ── REVEAL ── -->
+  <section class="reveal-section">
+    <div class="inner">
+      <div class="reveal-eyebrow reveal">INTRODUCING SOLUS</div>
+      <div class="reveal-headline reveal reveal-delay-1">SOLUS listens<br>while you watch.</div>
+      <div class="reveal-sub reveal reveal-delay-2">Ask anything. Out loud.<br>The answer arrives before you miss a second.</div>
+      <div class="reveal-sub reveal reveal-delay-3" style="margin-top:8px;">Eyes stay on screen.<br>The moment stays intact.</div>
+      <div class="reveal-pause reveal reveal-delay-4">
+        <span>Not ready to ask mid-scene?</span><br>
+        Pause first. Ask after. Step back in.<br>SOLUS holds the context either way — it doesn't rush you.
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FILMSTRIP ── -->
+  <section class="filmstrip-section">
+    <div class="filmstrip-label">THE EXPERIENCE</div>
+    <div style="overflow:hidden;">
+      <div class="filmstrip">
+        <!-- Frame 1: Splash -->
+        <div class="film-frame">
+          <div class="film-screen mock-splash">
+            <div class="mock-eyebrow">WATCH COMPANION</div>
+            <div class="mock-logo">SOLUS</div>
+            <div class="mock-tagline">curiosity in every scene</div>
+            <div class="mock-rule"></div>
+            <div class="mock-btn">BEGIN WATCHING</div>
+          </div>
+        </div>
+        <!-- Frame 2: Context confirm -->
+        <div class="film-frame">
+          <div class="film-screen mock-ctx">
+            <div class="mock-tuned">SOLUS IS TUNED TO</div>
+            <div class="mock-title">Chernobyl<br>Nuclear Disaster</div>
+            <div class="mock-tags">
+              <div class="mock-tag">USSR 1986</div>
+              <div class="mock-tag">Reactor 4</div>
+              <div class="mock-tag">Legasov</div>
+              <div class="mock-tag">Liquidators</div>
+            </div>
+            <div class="mock-confirm">BEGIN WATCHING</div>
+          </div>
+        </div>
+        <!-- Frame 3: Control center -->
+        <div class="film-frame">
+          <div class="film-screen mock-ctrl">
+            <div class="mock-status">
+              <div class="mock-time">21:42</div>
+              <div class="mock-dot"></div>
+            </div>
+            <div class="mock-now">
+              <div class="mock-now-label">NOW TUNED TO</div>
+              <div class="mock-now-title">Oppenheimer</div>
+              <div class="mock-now-tags">
+                <span class="mock-now-tag">Manhattan Project ·</span>
+                <span class="mock-now-tag">Trinity ·</span>
+                <span class="mock-now-tag">1945</span>
+              </div>
+            </div>
+            <div class="mock-mic-area">
+              <div class="mock-mic-phrase">watching along</div>
+              <div class="mock-mic-circle">
+                <svg viewBox="0 0 32 44" fill="none" width="16" height="22">
+                  <rect x="8" y="1" width="16" height="26" rx="8" stroke="rgba(200,150,42,0.5)" stroke-width="1.8"/>
+                  <path d="M3 20c0 7.18 5.82 13 13 13s13-5.82 13-13" stroke="rgba(200,150,42,0.5)" stroke-width="1.8" stroke-linecap="round"/>
+                  <line x1="16" y1="33" x2="16" y2="43" stroke="rgba(200,150,42,0.5)" stroke-width="1.8" stroke-linecap="round"/>
+                  <line x1="9" y1="43" x2="23" y2="43" stroke="rgba(200,150,42,0.5)" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="mock-mic-hint">tap to ask</div>
+            </div>
+            <div style="height:1px;"></div>
+          </div>
+        </div>
+        <!-- Frame 4: Context confirm 2 -->
+        <div class="film-frame">
+          <div class="film-screen mock-ctx">
+            <div class="mock-tuned">SOLUS IS TUNED TO</div>
+            <div class="mock-title">Dunkirk WWII<br>Evacuation</div>
+            <div class="mock-tags">
+              <div class="mock-tag">Nolan</div>
+              <div class="mock-tag">Operation Dynamo</div>
+              <div class="mock-tag">Tom Hardy</div>
+              <div class="mock-tag">1940</div>
+            </div>
+            <div class="mock-confirm">BEGIN WATCHING</div>
+          </div>
+        </div>
+        <!-- Duplicate for infinite scroll -->
+        <div class="film-frame">
+          <div class="film-screen mock-splash">
+            <div class="mock-eyebrow">WATCH COMPANION</div>
+            <div class="mock-logo">SOLUS</div>
+            <div class="mock-tagline">curiosity in every scene</div>
+            <div class="mock-rule"></div>
+            <div class="mock-btn">BEGIN WATCHING</div>
+          </div>
+        </div>
+        <div class="film-frame">
+          <div class="film-screen mock-ctx">
+            <div class="mock-tuned">SOLUS IS TUNED TO</div>
+            <div class="mock-title">Chernobyl<br>Nuclear Disaster</div>
+            <div class="mock-tags">
+              <div class="mock-tag">USSR 1986</div>
+              <div class="mock-tag">Reactor 4</div>
+              <div class="mock-tag">Legasov</div>
+              <div class="mock-tag">Liquidators</div>
+            </div>
+            <div class="mock-confirm">BEGIN WATCHING</div>
+          </div>
+        </div>
+        <div class="film-frame">
+          <div class="film-screen mock-ctrl">
+            <div class="mock-status">
+              <div class="mock-time">21:42</div>
+              <div class="mock-dot"></div>
+            </div>
+            <div class="mock-now">
+              <div class="mock-now-label">NOW TUNED TO</div>
+              <div class="mock-now-title">Oppenheimer</div>
+              <div class="mock-now-tags">
+                <span class="mock-now-tag">Manhattan Project ·</span>
+                <span class="mock-now-tag">Trinity ·</span>
+                <span class="mock-now-tag">1945</span>
+              </div>
+            </div>
+            <div class="mock-mic-area">
+              <div class="mock-mic-phrase">watching along</div>
+              <div class="mock-mic-circle">
+                <svg viewBox="0 0 32 44" fill="none" width="16" height="22">
+                  <rect x="8" y="1" width="16" height="26" rx="8" stroke="rgba(200,150,42,0.5)" stroke-width="1.8"/>
+                  <path d="M3 20c0 7.18 5.82 13 13 13s13-5.82 13-13" stroke="rgba(200,150,42,0.5)" stroke-width="1.8" stroke-linecap="round"/>
+                  <line x1="16" y1="33" x2="16" y2="43" stroke="rgba(200,150,42,0.5)" stroke-width="1.8" stroke-linecap="round"/>
+                  <line x1="9" y1="43" x2="23" y2="43" stroke="rgba(200,150,42,0.5)" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="mock-mic-hint">tap to ask</div>
+            </div>
+            <div style="height:1px;"></div>
+          </div>
+        </div>
+        <div class="film-frame">
+          <div class="film-screen mock-ctx">
+            <div class="mock-tuned">SOLUS IS TUNED TO</div>
+            <div class="mock-title">Dunkirk WWII<br>Evacuation</div>
+            <div class="mock-tags">
+              <div class="mock-tag">Nolan</div>
+              <div class="mock-tag">Operation Dynamo</div>
+              <div class="mock-tag">Tom Hardy</div>
+              <div class="mock-tag">1940</div>
+            </div>
+            <div class="mock-confirm">BEGIN WATCHING</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── HOW IT WORKS ── -->
+  <section class="how">
+    <div class="inner">
+      <div class="how-eyebrow reveal">HOW IT WORKS</div>
+      <div class="steps">
+        <div class="step reveal">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">Tune in</div>
+            <div class="step-desc">Tell SOLUS what you're watching — a title, a topic, even a vague description. SOLUS figures it out and builds the full context map.</div>
+          </div>
+        </div>
+        <div class="step reveal reveal-delay-1">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">Ask</div>
+            <div class="step-desc">Tap the mic. Speak naturally. Ask mid-scene, or pause first — SOLUS works either way. No typing. No searching. Just ask.</div>
+          </div>
+        </div>
+        <div class="step reveal reveal-delay-2">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">Know</div>
+            <div class="step-desc">The answer arrives in seconds. Spoken aloud if you want. Eyes back on screen. The moment stays intact.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── QA MOMENTS ── -->
+  <section class="moments">
+    <div class="inner">
+      <div class="moments-eyebrow reveal">SOLUS IN THE MOMENT</div>
+      <div class="moment-card reveal">
+        <div class="moment-show">While watching Oppenheimer</div>
+        <div class="moment-q">"Was Trinity the first nuclear test ever?"</div>
+        <div class="moment-a">Yes. July 16, 1945, New Mexico. The yield was 21 kilotons — larger than expected. Oppenheimer quoted the Bhagavad Gita immediately after: Now I am become Death, the destroyer of worlds.</div>
+      </div>
+      <div class="moment-card reveal reveal-delay-1">
+        <div class="moment-show">While watching Chernobyl</div>
+        <div class="moment-q">"What actually happened to Legasov after this?"</div>
+        <div class="moment-a">Valery Legasov died by suicide on April 26, 1988 — exactly two years after the disaster. The night before, he recorded tapes detailing the true cause of the accident. They were suppressed by the KGB and only released after the Soviet Union collapsed.</div>
+      </div>
+      <div class="moment-card reveal reveal-delay-2">
+        <div class="moment-show">While watching Fukushima</div>
+        <div class="moment-q">"How does a nuclear meltdown actually start?"</div>
+        <div class="moment-a">When cooling water stops circulating, decay heat builds in the fuel rods within minutes. At Fukushima, the tsunami knocked out all 12 backup generators. With no cooling, the rods began melting in under eight hours — a process that cannot be reversed once it starts.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── INVITE ── -->
+  <section class="invite-section">
+    <div class="inner">
+      <div class="invite-card reveal">
+        <div class="invite-glyph">INVITE ONLY</div>
+        <div class="invite-headline">"You were meant<br>to watch this way."</div>
+        <div class="invite-body">
+          Every SOLUS member gets invites to share with people who'd get it.<br>
+          Each invite gives your friend 10 questions on us.
+        </div>
+        <div class="invite-reward">10 free questions · per invite</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PRICING ── -->
+  <section class="pricing">
+    <div class="inner">
+      <div class="pricing-eyebrow reveal">SIMPLE PRICING</div>
+      <div class="pricing-tiers">
+        <div class="tier reveal">
+          <div class="tier-name">Free</div>
+          <div class="tier-price">$0</div>
+          <div class="tier-note">Always free to start</div>
+          <div class="tier-features">
+            3 questions per day<br>
+            All content types<br>
+            No card required
+          </div>
+        </div>
+        <div class="tier featured reveal reveal-delay-1">
+          <div class="tier-badge">MOST POPULAR</div>
+          <div class="tier-name">SOLUS Plus</div>
+          <div class="tier-price">$2.99 <span>/ month</span></div>
+          <div class="tier-note">Or $19.99/year — that's $1.67 a month</div>
+          <div class="tier-features">
+            Unlimited questions<br>
+            All response modes — Snap, Deep Dive, Discuss<br>
+            Full conversation history<br>
+            Referral invites to share
+          </div>
+        </div>
+      </div>
+      <div class="pricing-footnote reveal reveal-delay-2">Start free. Upgrade when you can't watch without it.</div>
+    </div>
+  </section>
+
+  <!-- ── FINAL CTA ── -->
+  <section class="final-cta">
+    <div class="final-eyebrow">WATCH COMPANION</div>
+    <div class="final-logo reveal">SOLUS</div>
+    <div class="final-tagline reveal reveal-delay-1">curiosity in every scene</div>
+    <div class="final-rule reveal reveal-delay-2"></div>
+    <div class="final-headline reveal reveal-delay-3">You were meant to watch this way.</div>
+    <div class="final-cta-wrap reveal reveal-delay-4">
+      <div class="email-wrap">
+        <input class="email-input" type="email" placeholder="your@email.com" />
+        <button class="cta-btn" onclick="handleJoin(this)">BEGIN WATCHING</button>
+      </div>
+      <div class="hero-note" style="margin-top:14px;">Free to start · No credit card required</div>
+    </div>
+  </section>
+
+  <!-- ── FOOTER ── -->
+  <footer>
+    <div class="footer-logo">SOLUS</div>
+    <div class="footer-note">© 2025 SOLUS · soluswatch.com</div>
+  </footer>
+
+<script>
+  // ── SCROLL REVEAL ────────────────────────────────────────────────────────────
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add("visible");
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.15 });
+
+  document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+
+  // ── EMAIL CTA ────────────────────────────────────────────────────────────────
+  function handleJoin(btn) {
+    const wrap = btn.closest(".email-wrap");
+    const input = wrap.querySelector("input");
+    const email = input.value.trim();
+    if (!email || !email.includes("@")) {
+      input.style.borderColor = "rgba(200,80,80,0.5)";
+      input.focus();
+      setTimeout(() => input.style.borderColor = "", 1200);
+      return;
+    }
+    btn.textContent = "YOU'RE IN ✦";
+    btn.style.borderColor = "rgba(200,150,42,0.8)";
+    btn.style.color = "rgba(200,150,42,1)";
+    btn.disabled = true;
+    input.disabled = true;
+    input.style.opacity = ".4";
+  }
+</script>
+</body>
+</html>
